@@ -43,3 +43,8 @@ h3{margin:18px 0 4px;font-size:.75rem;letter-spacing:.08em;text-transform:upperc
 #respaldo label{display:block;margin-top:6px}
 input[type=file]{display:block;width:100%;margin-top:6px;padding:6px;border-style:dashed;color:var(--mute)}
 input[type=file]::file-selector-button{margin-right:12px;padding:8px 14px;border:0;border-radius:8px;background:var(--main);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+input.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+#lock{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:var(--bg)}
+#lock .card{display:grid;gap:10px;width:min(320px,100%)}#lock input{text-align:center;font-size:1.4rem;letter-spacing:.4em}
+nav button{font-size:.66rem}

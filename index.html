@@ -18,21 +18,29 @@
  <details class="card" id="nuevo" open><summary>Nuevo movimiento</summary>
  <form id="fMov"><input type="hidden" name="id">
   <select name="type" aria-label="Tipo"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select>
-  <input name="amount" type="number" min="0.01" step="0.01" placeholder="Valor" required>
-  <select name="category" aria-label="Categoría"></select><input name="date" type="date" required aria-label="Fecha">
+  <input class="num" name="amount" inputmode="decimal" autocomplete="off" placeholder="Valor (ej. 2.000.000)" required>
+  <select name="category" aria-label="Categoría"></select><select name="acct" aria-label="Cuenta"></select><input name="date" type="date" required aria-label="Fecha">
   <input name="note" placeholder="Descripción" maxlength="80">
   <label class="chk"><input name="recurring" type="checkbox"> Se repite cada mes</label>
   <button class="prim">Guardar movimiento</button></form></details>
  <input id="buscar" placeholder="Buscar movimiento" aria-label="Buscar"><ul id="lista" class="lista"></ul>
 </section>
+<section id="cuentas" hidden>
+ <div class="card"><h2>Mis cuentas</h2><p class="mute">Saldo real hoy: <b id="totalCuentas"></b>. Elige la cuenta al registrar cada movimiento.</p><ul id="listaCuentas" class="lista"></ul>
+ <form id="fCuenta"><label class="campo">Nombre<input name="name" placeholder="Ej. Bancolombia, Nequi, Efectivo" required maxlength="30"></label><label class="campo">Saldo actual<input class="num" name="saldo" inputmode="decimal" autocomplete="off" placeholder="0" required></label><button class="prim">Agregar cuenta</button></form></div>
+ <div class="card"><h2>Mis deudas</h2><p id="resumenDeudas" class="mute"></p><ul id="listaDeudas" class="lista"></ul>
+ <form id="fDeuda"><label class="campo">Nombre<input name="name" placeholder="Ej. Tarjeta, crédito de moto" required maxlength="30"></label><label class="campo">Saldo que debes<input class="num" name="saldo" inputmode="decimal" autocomplete="off" placeholder="0" required></label><label class="campo">Tasa anual efectiva (%)<input class="num" name="tasa" inputmode="decimal" autocomplete="off" placeholder="Ej. 28,5"></label><label class="campo">Cuota mensual<input class="num" name="cuota" inputmode="decimal" autocomplete="off" placeholder="0" required></label><button class="prim">Agregar deuda</button></form></div>
+</section>
 <section id="presupuesto" hidden><div class="card"><h2>Presupuesto mensual</h2><p class="mute">Define un límite mensual por categoría. La barra se pone roja si lo superas.</p><div id="limites"></div></div></section>
 <section id="metas" hidden><div class="card"><h2>Nueva meta</h2>
- <form id="fMeta"><label class="campo">Nombre de la meta<input name="name" placeholder="Ej. fondo de emergencia" required maxlength="50"></label><label class="campo">Valor objetivo<input name="target" type="number" min="1" inputmode="numeric" placeholder="0" required></label><label class="campo">Fecha límite<input name="date" type="date" required></label><button class="prim">Crear meta</button></form></div>
+ <form id="fMeta"><label class="campo">Nombre de la meta<input name="name" placeholder="Ej. fondo de emergencia" required maxlength="50"></label><label class="campo">Valor objetivo<input class="num" name="target" inputmode="decimal" autocomplete="off" placeholder="0" required></label><label class="campo">Fecha límite<input name="date" type="date" required></label><button class="prim">Crear meta</button></form></div>
  <ul id="listaMetas" class="lista"></ul></section>
-<section id="respaldo" hidden><div class="card"><h2>Tus datos</h2><p class="mute">Se guardan solo en este dispositivo. Descarga una copia con frecuencia.</p>
+<section id="respaldo" hidden><div class="card"><h2>Seguridad</h2><p class="mute">Un PIN evita que otras personas abran la app. No cifra los datos.</p><div class="fila"><button id="pinSet" class="prim"></button><button id="pinQuit" hidden>Quitar PIN</button></div></div>
+ <div class="card"><h2>Tus datos</h2><p class="mute">Se guardan solo en este dispositivo. Descarga una copia con frecuencia.</p>
  <div class="fila"><button id="json" class="prim">Descargar copia (JSON)</button><button id="csv">Exportar a Excel (CSV)</button></div>
  <label class="mute">Restaurar copia <input type="file" id="importar" accept=".json"></label></div></section>
 </main>
-<nav><button data-v="resumen" class="on"><span>◔</span>Resumen</button><button data-v="movimientos"><span>⇅</span>Movimientos</button><button data-v="presupuesto"><span>▤</span>Presupuesto</button><button data-v="metas"><span>◎</span>Metas</button><button data-v="respaldo"><span>⇩</span>Respaldo</button></nav>
+<nav><button data-v="resumen" class="on"><span>◔</span>Resumen</button><button data-v="movimientos"><span>⇅</span>Movimientos</button><button data-v="cuentas"><span>▣</span>Cuentas</button><button data-v="presupuesto"><span>▤</span>Presupuesto</button><button data-v="metas"><span>◎</span>Metas</button><button data-v="respaldo"><span>⋯</span>Más</button></nav>
+<div id="lock" hidden><div class="card"><h2>Mis Finanzas</h2><p class="mute">Escribe tu PIN para entrar.</p><input id="pinIn" type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="PIN"><button id="pinOk" class="prim">Entrar</button><p id="pinErr" class="gasto"></p></div></div>
 <script src="js/finance.js"></script><script src="js/app.js"></script>
 </body></html>

@@ -1,7 +1,7 @@
 const KEY = 'misfinanzas.v1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const vacio = { movs: [], metas: [], limites: {}, moneda: 'COP' };
+const vacio = { movs: [], metas: [], limites: {}, cuentas: [], deudas: [], moneda: 'COP' };
 let db = { ...vacio };
 try { db = { ...vacio, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { alert('No se pudieron leer los datos guardados.'); }
 
@@ -42,9 +42,10 @@ function pintar() {
   const grupos = [['necesidad', 'Necesidades'], ['deseo', 'Gustos'], ['ahorro', 'Ahorro e inversión']];
   $('#limites').innerHTML = grupos.map(([k, n]) => `<h3>${n}</h3>` + CATEGORIAS[k].map(c => {
     const g = r.porCategoria[c] || 0, l = db.limites[c] || 0, pasa = l && g > l;
-    return `<div class="lim"><div><b>${c}</b><small class="${pasa ? 'gasto' : ''}">${money(g)}${l ? ` / ${money(l)}` : ''}</small></div><input type="number" min="0" inputmode="numeric" data-lim="${c}" value="${l || ''}" placeholder="Límite" aria-label="Límite de ${c}"><span class="barra ${pasa ? 'mal' : ''}"><i style="width:${l ? Math.min(100, g / l * 100) : 0}%"></i></span></div>`;
+    return `<div class="lim"><div><b>${c}</b><small class="${pasa ? 'gasto' : ''}">${money(g)}${l ? ` / ${money(l)}` : ''}</small></div><input class="num" inputmode="decimal" autocomplete="off" data-lim="${c}" value="${l ? mostrar(l) : ''}" placeholder="Límite" aria-label="Límite de ${c}"><span class="barra ${pasa ? 'mal' : ''}"><i style="width:${l ? Math.min(100, g / l * 100) : 0}%"></i></span></div>`;
   }).join('')).join('');
   $('#listaMetas').innerHTML = db.metas.map((m, i) => `<li class="meta"><b>${esc(m.name)}</b><span>${money(m.saved)} de ${money(m.target)}</span><span class="barra"><i style="width:${Math.min(100, m.saved / m.target * 100)}%"></i></span><small>Aparta ${money(cuotaMeta(m, hoy))} al mes hasta ${esc(m.date)}</small><div><button data-abonar="${i}">Abonar</button><button data-borrar="${i}">Eliminar</button></div></li>`).join('') || '<li class="vacio">Aún no tienes metas.</li>';
+  renderCD();
 }
 
 function descargar(nombre, texto, tipo) {
@@ -56,7 +57,8 @@ function descargar(nombre, texto, tipo) {
 fm.type.onchange = opciones;
 $('#fMov').onsubmit = e => {
   e.preventDefault();
-  const t = { id: fm.id.value || String(Date.now()), type: fm.type.value, amount: +fm.amount.value, category: fm.category.value, date: fm.date.value, note: fm.note.value.trim(), recurring: fm.recurring.checked };
+  const t = { id: fm.id.value || String(Date.now()), type: fm.type.value, amount: numVal(fm.amount.value), category: fm.category.value, acct: fm.acct.value, date: fm.date.value, note: fm.note.value.trim(), recurring: fm.recurring.checked };
+  if (!(t.amount > 0)) return alert('Escribe un valor mayor que cero.');
   const i = db.movs.findIndex(x => x.id === t.id);
   if (i < 0) db.movs.push(t); else db.movs[i] = { ...db.movs[i], ...t };
   $('#mes').value = t.date.slice(0, 7);
@@ -65,7 +67,8 @@ $('#fMov').onsubmit = e => {
 $('#fMeta').onsubmit = e => {
   e.preventDefault();
   const f = e.target.elements;
-  db.metas.push({ name: f.namedItem('name').value, target: +f.target.value, date: f.date.value, saved: 0 });
+  if (!(numVal(f.target.value) > 0)) return alert('Escribe un objetivo mayor que cero.');
+  db.metas.push({ name: f.namedItem('name').value, target: numVal(f.target.value), date: f.date.value, saved: 0 });
   e.target.reset(); guardar();
 };
 document.onclick = e => {
@@ -76,6 +79,7 @@ document.onclick = e => {
     const t = db.movs.find(x => x.id === d.edit);
     fm.type.value = t.type; opciones();
     for (const k of ['id', 'amount', 'category', 'date', 'note']) fm[k].value = t[k];
+    fm.amount.value = mostrar(t.amount); fm.acct.value = t.acct || '';
     fm.recurring.checked = t.recurring; fm.amount.focus();
   }
   if (d.del && confirm('¿Eliminar este movimiento? Si es mensual, se quita desde el mes que estás viendo.')) {
@@ -87,7 +91,7 @@ document.onclick = e => {
   if (d.abonar) { const v = Number(prompt('¿Cuánto abonas?')); if (v > 0) { db.metas[d.abonar].saved += v; guardar(); } }
   if (d.borrar && confirm('¿Eliminar esta meta?')) { db.metas.splice(d.borrar, 1); guardar(); }
 };
-$('#limites').onchange = e => { db.limites[e.target.dataset.lim] = +e.target.value; guardar(); };
+$('#limites').onchange = e => { db.limites[e.target.dataset.lim] = numVal(e.target.value); guardar(); };
 $('#mes').onchange = () => { if (!$('#mes').value) $('#mes').value = hoyISO.slice(0, 7); pintar(); };
 $('#buscar').oninput = pintar;
 $('#moneda').onchange = e => { db.moneda = e.target.value; guardar(); };
@@ -114,4 +118,58 @@ document.addEventListener('click', e => {
   if (d.edit) $('#nuevo').open = true;
   if (d.v) window.scrollTo(0, 0);
 });
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el.classList.contains('num')) return;
+  const resto = el.value.slice(el.selectionStart).replace(/[^\d,]/g, '').length;
+  el.value = fmtNum(el.value);
+  let pos = el.value.length, n = 0;
+  while (pos > 0 && n < resto) if (/[\d,]/.test(el.value[--pos])) n++;
+  el.setSelectionRange(pos, pos);
+});
+function renderCD() {
+  const v = fm.acct.value;
+  fm.acct.innerHTML = '<option value="">Sin cuenta</option>' + db.cuentas.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  fm.acct.value = v;
+  const sc = c => saldoCuenta(c, db.movs, hoyISO);
+  $('#totalCuentas').textContent = money(db.cuentas.reduce((t, c) => t + sc(c), 0));
+  $('#listaCuentas').innerHTML = db.cuentas.map((c, i) => `<li class="meta"><b>${esc(c.name)}</b><span>${money(sc(c))}</span><div><button data-ctaborrar="${i}">Eliminar</button></div></li>`).join('') || '<li class="vacio">Agrega tu primera cuenta.</li>';
+  const ds = db.deudas, cara = ds.filter(d => d.saldo > 0).sort((a, b) => b.tasa - a.tasa)[0];
+  $('#resumenDeudas').textContent = ds.length ? `Debes ${money(ds.reduce((t, d) => t + d.saldo, 0))} en total.${cara ? ` Si te sobra dinero, abona primero a "${cara.name}" (tasa más alta).` : ''}` : 'Registra tus deudas para ver en cuánto tiempo terminas y cuánto pagas de intereses.';
+  $('#listaDeudas').innerHTML = ds.map((d, i) => { const p = planDeuda(d); return `<li class="meta"><b>${esc(d.name)}</b><span>Debes ${money(d.saldo)} · cuota ${money(d.cuota)} · ${d.tasa} % E.A.</span><small>${d.saldo <= 0 ? 'Deuda pagada.' : p ? `Terminas en ${p.meses} meses y pagas unos ${money(p.intereses)} de intereses.` : 'La cuota no cubre los intereses: la deuda crece.'}</small><div><button data-pagar="${i}">Registrar pago de cuota</button><button data-deudaborrar="${i}">Eliminar</button></div></li>`; }).join('') || '<li class="vacio">Sin deudas registradas.</li>';
+}
+document.addEventListener('click', e => {
+  const d = e.target.dataset;
+  if (d.ctaborrar && confirm('¿Eliminar esta cuenta? Sus movimientos se conservan sin cuenta.')) { const c = db.cuentas.splice(d.ctaborrar, 1)[0]; db.movs.forEach(t => { if (t.acct === c.id) t.acct = ''; }); guardar(); }
+  if (d.deudaborrar && confirm('¿Eliminar esta deuda?')) { db.deudas.splice(d.deudaborrar, 1); guardar(); }
+  if (d.pagar) { const x = db.deudas[d.pagar]; x.saldo = Math.max(0, x.saldo * (1 + tasaMensual(x)) - x.cuota); guardar(); }
+});
+$('#fCuenta').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  db.cuentas.push({ id: String(Date.now()), name: f.namedItem('name').value.trim(), saldo: numVal(f.saldo.value) });
+  e.target.reset(); guardar();
+};
+$('#fDeuda').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target.elements, d = { name: f.namedItem('name').value.trim(), saldo: numVal(f.saldo.value), tasa: numVal(f.tasa.value), cuota: numVal(f.cuota.value) };
+  if (!(d.saldo > 0 && d.cuota > 0)) return alert('Escribe el saldo y la cuota.');
+  db.deudas.push(d); e.target.reset(); guardar();
+};
+// PIN: se guarda aparte (no entra en la copia de seguridad) y solo evita miradas casuales
+const PK = KEY + '.pin';
+const hash = async p => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mf:' + p)))].map(b => b.toString(16).padStart(2, '0')).join('');
+function bloquear() { if (localStorage.getItem(PK)) { $('#lock').hidden = false; $('#pinIn').value = ''; $('#pinErr').textContent = ''; $('#pinIn').focus(); } }
+function pinUI() { const on = !!localStorage.getItem(PK); $('#pinSet').textContent = on ? 'Cambiar PIN' : 'Crear PIN'; $('#pinQuit').hidden = !on; }
+$('#pinOk').onclick = async () => { if (await hash($('#pinIn').value) === localStorage.getItem(PK)) $('#lock').hidden = true; else $('#pinErr').textContent = 'PIN incorrecto'; };
+$('#pinIn').onkeydown = e => { if (e.key === 'Enter') $('#pinOk').click(); };
+$('#pinSet').onclick = async () => {
+  const p = prompt('Nuevo PIN (4 a 6 números):');
+  if (p === null) return;
+  if (!/^\d{4,6}$/.test(p)) return alert('El PIN debe tener de 4 a 6 números.');
+  localStorage.setItem(PK, await hash(p)); pinUI();
+};
+$('#pinQuit').onclick = () => { if (confirm('¿Quitar el PIN?')) { localStorage.removeItem(PK); pinUI(); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) bloquear(); });
+pinUI(); bloquear();
 opciones(); pintar();

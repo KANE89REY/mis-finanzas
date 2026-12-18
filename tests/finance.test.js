@@ -18,3 +18,22 @@ test('consejos avisa del dinero sin asignar', () => {
   const r = resumen([{ type: 'ingreso', amount: 1000 }, { type: 'gasto', category: 'Ocio', amount: 100 }]);
   assert.match(consejos(r)[0], /sin asignar/);
 });
+
+test('campos de valor: agrupa miles y conserva el número real', () => {
+  const { fmtNum, numVal } = require('../js/finance.js');
+  assert.strictEqual(fmtNum('2000000'), '2.000.000');
+  assert.strictEqual(fmtNum('1500,505'), '1.500,50');
+  assert.strictEqual(numVal('2.000.000'), 2000000);
+  assert.strictEqual(numVal('1.500,5'), 1500.5);
+});
+
+test('saldo de cuenta suma movimientos y mensuales', () => {
+  const { saldoCuenta } = require('../js/finance.js');
+  const movs = [{ acct: 'a', type: 'ingreso', amount: 500, date: '2026-12-01' }, { acct: 'a', type: 'gasto', amount: 100, date: '2026-10-05', recurring: true }, { acct: 'b', type: 'gasto', amount: 9, date: '2026-12-01' }];
+  assert.strictEqual(saldoCuenta({ id: 'a', saldo: 1000 }, movs, '2026-12-17'), 1200);
+});
+test('plan de deuda', () => {
+  const { planDeuda } = require('../js/finance.js');
+  assert.deepStrictEqual(planDeuda({ saldo: 1000000, tasa: 0, cuota: 100000 }), { meses: 10, intereses: 0 });
+  assert.strictEqual(planDeuda({ saldo: 1000000, tasa: 30, cuota: 1000 }), null);
+});

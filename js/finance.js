@@ -48,4 +48,35 @@ function cuotaMeta(meta, hoy) {
   return Math.max(0, meta.target - meta.saved) / meses;
 }
 
-if (typeof module !== 'undefined') module.exports = { CATEGORIAS, delMes, resumen, consejos, cuotaMeta };
+// Campos de valor: "2.000.000" en pantalla, 2000000 guardado (la coma es el decimal)
+const fmtNum = txt => {
+  const [ent, dec] = String(txt).replace(/[^\d,]/g, '').split(',');
+  const g = ent.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return dec === undefined ? g : `${g},${dec.slice(0, 2)}`;
+};
+const numVal = txt => parseFloat(String(txt).replace(/\./g, '').replace(',', '.')) || 0;
+const mostrar = n => fmtNum(String(n).replace('.', ','));
+
+// Cuentas: saldo inicial + movimientos asignados hasta hoy (los mensuales cuentan cada mes)
+function ocurrencias(t, hoy) {
+  const m = hoy.slice(0, 7), ini = t.date.slice(0, 7);
+  if (!t.recurring) return t.date <= hoy ? 1 : 0;
+  const fin = t.end && t.end < m ? t.end : m;
+  return ini > fin ? 0 : (+fin.slice(0, 4) - +ini.slice(0, 4)) * 12 + +fin.slice(5) - +ini.slice(5) + 1;
+}
+const saldoCuenta = (c, movs, hoy) => movs.filter(t => t.acct === c.id)
+  .reduce((s, t) => s + (t.type === 'ingreso' ? 1 : -1) * t.amount * ocurrencias(t, hoy), c.saldo);
+
+// Deudas: tasa anual efectiva (%) -> meses para terminar e intereses aproximados
+const tasaMensual = d => Math.pow(1 + d.tasa / 100, 1 / 12) - 1;
+function planDeuda(d) {
+  const r = tasaMensual(d);
+  if (d.saldo <= 0) return { meses: 0, intereses: 0 };
+  if (!(d.cuota > 0)) return null;
+  if (r === 0) return { meses: Math.ceil(d.saldo / d.cuota), intereses: 0 };
+  if (d.cuota <= r * d.saldo) return null;
+  const n = Math.ceil(-Math.log(1 - r * d.saldo / d.cuota) / Math.log(1 + r));
+  return { meses: n, intereses: Math.max(0, n * d.cuota - d.saldo) };
+}
+
+if (typeof module !== 'undefined') module.exports = { ocurrencias, saldoCuenta, planDeuda, fmtNum, numVal, mostrar, CATEGORIAS, delMes, resumen, consejos, cuotaMeta };
