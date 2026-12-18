@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Mis Finanzas</title><link rel="stylesheet" href="styles.css"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"></head>
+<body>
+<header><h1>Mis Finanzas</h1><input type="month" id="mes" aria-label="Mes"><select id="moneda" aria-label="Moneda"><option>COP</option><option>USD</option><option>EUR</option><option>MXN</option><option>PEN</option></select></header>
+<section class="saldo"><p>Disponible este mes</p><strong id="balance"></strong><div id="regla" class="regla"></div><p id="detalle"></p><ul id="consejos"></ul></section>
+<nav><button data-v="movimientos" class="on">Movimientos</button><button data-v="presupuesto">Presupuesto</button><button data-v="metas">Metas</button><button data-v="respaldo">Respaldo</button></nav>
+<main>
+<section id="movimientos">
+ <form id="fMov"><input type="hidden" name="id">
+  <select name="type"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select>
+  <input name="amount" type="number" min="0.01" step="0.01" placeholder="Valor" required>
+  <select name="category"></select><input name="date" type="date" required>
+  <input name="note" placeholder="Descripción" maxlength="80">
+  <label><input name="recurring" type="checkbox"> Se repite cada mes</label>
+  <button>Guardar movimiento</button></form>
+ <input id="buscar" placeholder="Buscar movimiento"><ul id="lista" class="lista"></ul>
+</section>
+<section id="presupuesto" hidden><p>Escribe el límite mensual de cada categoría.</p><div id="limites"></div></section>
+<section id="metas" hidden>
+ <form id="fMeta"><input name="name" placeholder="Meta (ej. fondo de emergencia)" required maxlength="50"><input name="target" type="number" min="1" placeholder="Objetivo" required><input name="date" type="date" aria-label="Fecha límite" required><button>Crear meta</button></form>
+ <ul id="listaMetas" class="lista"></ul>
+</section>
+<section id="respaldo" hidden><p>Tus datos se guardan solo en este navegador. Descarga una copia con frecuencia.</p>
+ <button id="json">Descargar copia (JSON)</button> <button id="csv">Exportar a Excel (CSV)</button>
+ <label>Restaurar copia <input type="file" id="importar" accept=".json"></label></section>
+</main>
+<script src="js/finance.js"></script><script src="js/app.js"></script>
+</body></html>
