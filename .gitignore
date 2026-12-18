@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+*.log
+.env
+finanzas-*.json
+movimientos-*.csv
+android/
+www/
+*.jks
+*.keystore
