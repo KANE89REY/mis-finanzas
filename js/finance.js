@@ -30,13 +30,15 @@ function resumen(movs) {
   return r;
 }
 
-function consejos(r) {
+function consejos(r, fmt = String) {
   if (!r.ingresos) return ['Registra tus ingresos para ver el análisis del mes.'];
   const c = [];
   if (r.balance < 0) c.push('Estás gastando más de lo que ingresas.');
   if (r.necesidad > r.ingresos * 0.5) c.push('Tus necesidades superan el 50 % del ingreso.');
   if (r.deseo > r.ingresos * 0.3) c.push('Tus gustos superan el 30 % del ingreso.');
-  if (r.tasaAhorro < 0.2) c.push('Intenta ahorrar al menos el 20 % de tu ingreso.');
+  if (r.ahorro < r.ingresos * 0.2) c.push(r.balance > 0
+    ? `Tienes ${fmt(r.balance)} sin asignar: apártalos como ahorro o inversión para llegar al 20 %.`
+    : 'Intenta ahorrar al menos el 20 % de tu ingreso.');
   return c.length ? c : ['Vas bien: cumples la regla 50/30/20.'];
 }
 

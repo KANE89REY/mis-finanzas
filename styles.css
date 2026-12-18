@@ -32,3 +32,14 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;max-width:720p
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:0;border:0;background:none;padding:6px 2px;font-size:.7rem;color:var(--mute)}
 nav button span{font-size:1.25rem;line-height:1.2}nav .on{color:var(--main);font-weight:700}
 @media(max-width:380px){nav button{font-size:.62rem}}
+/* Cabecera en dos filas: título + moneda, y debajo el selector de mes */
+header{gap:8px 10px}#moneda{order:1;padding:6px 10px;font-weight:600}.selector{order:2;flex:1 1 100%}.selector input{flex:1;min-width:0}
+/* Presupuesto compacto y agrupado */
+h3{margin:18px 0 4px;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.lim{display:grid;grid-template-columns:1fr 112px;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.lim small{display:block;color:var(--mute);font-size:.8rem;font-variant-numeric:tabular-nums}.lim input{padding:7px 9px;text-align:right}.lim .barra{grid-column:1/-1;margin-top:2px;height:6px}
+/* Formularios con etiquetas y selector de archivo propio */
+.campo{display:grid;gap:4px;font-size:.8rem;font-weight:600;color:var(--mute)}.campo input{font-weight:400;color:var(--ink)}
+#respaldo label{display:block;margin-top:6px}
+input[type=file]{display:block;width:100%;margin-top:6px;padding:6px;border-style:dashed;color:var(--mute)}
+input[type=file]::file-selector-button{margin-right:12px;padding:8px 14px;border:0;border-radius:8px;background:var(--main);color:#fff;font:inherit;font-weight:600;cursor:pointer}

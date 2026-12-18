@@ -25,9 +25,9 @@
   <button class="prim">Guardar movimiento</button></form></details>
  <input id="buscar" placeholder="Buscar movimiento" aria-label="Buscar"><ul id="lista" class="lista"></ul>
 </section>
-<section id="presupuesto" hidden><div class="card"><h2>Presupuesto mensual</h2><p class="mute">Escribe el límite de cada categoría.</p><div id="limites"></div></div></section>
+<section id="presupuesto" hidden><div class="card"><h2>Presupuesto mensual</h2><p class="mute">Define un límite mensual por categoría. La barra se pone roja si lo superas.</p><div id="limites"></div></div></section>
 <section id="metas" hidden><div class="card"><h2>Nueva meta</h2>
- <form id="fMeta"><input name="name" placeholder="Meta (ej. fondo de emergencia)" required maxlength="50"><input name="target" type="number" min="1" placeholder="Objetivo" required><input name="date" type="date" aria-label="Fecha límite" required><button class="prim">Crear meta</button></form></div>
+ <form id="fMeta"><label class="campo">Nombre de la meta<input name="name" placeholder="Ej. fondo de emergencia" required maxlength="50"></label><label class="campo">Valor objetivo<input name="target" type="number" min="1" inputmode="numeric" placeholder="0" required></label><label class="campo">Fecha límite<input name="date" type="date" required></label><button class="prim">Crear meta</button></form></div>
  <ul id="listaMetas" class="lista"></ul></section>
 <section id="respaldo" hidden><div class="card"><h2>Tus datos</h2><p class="mute">Se guardan solo en este dispositivo. Descarga una copia con frecuencia.</p>
  <div class="fila"><button id="json" class="prim">Descargar copia (JSON)</button><button id="csv">Exportar a Excel (CSV)</button></div>
