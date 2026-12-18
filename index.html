@@ -1,30 +1,38 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
-<title>Mis Finanzas</title><link rel="stylesheet" href="styles.css"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"></head>
+<meta name="theme-color" content="#0f6b5c"><title>Mis Finanzas</title><link rel="stylesheet" href="styles.css"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"></head>
 <body>
-<header><h1>Mis Finanzas</h1><input type="month" id="mes" aria-label="Mes"><select id="moneda" aria-label="Moneda"><option>COP</option><option>USD</option><option>EUR</option><option>MXN</option><option>PEN</option></select></header>
-<section class="saldo"><p>Disponible este mes</p><strong id="balance"></strong><div id="regla" class="regla"></div><p id="detalle"></p><ul id="consejos"></ul></section>
-<nav><button data-v="movimientos" class="on">Movimientos</button><button data-v="presupuesto">Presupuesto</button><button data-v="metas">Metas</button><button data-v="respaldo">Respaldo</button></nav>
+<header><h1>Mis Finanzas</h1>
+ <div class="selector"><button data-mes="-1" aria-label="Mes anterior">‹</button><input type="month" id="mes" aria-label="Mes"><button data-mes="1" aria-label="Mes siguiente">›</button></div>
+ <select id="moneda" aria-label="Moneda"><option>COP</option><option>USD</option><option>EUR</option><option>MXN</option><option>PEN</option></select></header>
 <main>
-<section id="movimientos">
+<section id="resumen">
+ <div class="hero"><p>Disponible este mes</p><strong id="balance"></strong>
+  <div class="kpis"><div><small>Ingresos</small><b id="kIng"></b></div><div><small>Gastos</small><b id="kGas"></b></div><div><small>Ahorro</small><b id="kAho"></b></div></div></div>
+ <div class="card"><h2>Regla 50/30/20</h2><div id="regla" class="regla"></div><div id="leyenda" class="leyenda"></div><ul id="consejos" class="consejos"></ul></div>
+ <div class="card"><h2>En qué gastas</h2><ul id="cats" class="cats"></ul></div>
+ <div class="card"><h2>Últimos 6 meses</h2><div id="meses" class="meses"></div><div class="leyenda"><span><i class="c1"></i>Ingresos</span><span><i class="c4"></i>Gastos</span></div></div>
+</section>
+<section id="movimientos" hidden>
+ <details class="card" id="nuevo" open><summary>Nuevo movimiento</summary>
  <form id="fMov"><input type="hidden" name="id">
-  <select name="type"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select>
+  <select name="type" aria-label="Tipo"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select>
   <input name="amount" type="number" min="0.01" step="0.01" placeholder="Valor" required>
-  <select name="category"></select><input name="date" type="date" required>
+  <select name="category" aria-label="Categoría"></select><input name="date" type="date" required aria-label="Fecha">
   <input name="note" placeholder="Descripción" maxlength="80">
-  <label><input name="recurring" type="checkbox"> Se repite cada mes</label>
-  <button>Guardar movimiento</button></form>
- <input id="buscar" placeholder="Buscar movimiento"><ul id="lista" class="lista"></ul>
+  <label class="chk"><input name="recurring" type="checkbox"> Se repite cada mes</label>
+  <button class="prim">Guardar movimiento</button></form></details>
+ <input id="buscar" placeholder="Buscar movimiento" aria-label="Buscar"><ul id="lista" class="lista"></ul>
 </section>
-<section id="presupuesto" hidden><p>Escribe el límite mensual de cada categoría.</p><div id="limites"></div></section>
-<section id="metas" hidden>
- <form id="fMeta"><input name="name" placeholder="Meta (ej. fondo de emergencia)" required maxlength="50"><input name="target" type="number" min="1" placeholder="Objetivo" required><input name="date" type="date" aria-label="Fecha límite" required><button>Crear meta</button></form>
- <ul id="listaMetas" class="lista"></ul>
-</section>
-<section id="respaldo" hidden><p>Tus datos se guardan solo en este navegador. Descarga una copia con frecuencia.</p>
- <button id="json">Descargar copia (JSON)</button> <button id="csv">Exportar a Excel (CSV)</button>
- <label>Restaurar copia <input type="file" id="importar" accept=".json"></label></section>
+<section id="presupuesto" hidden><div class="card"><h2>Presupuesto mensual</h2><p class="mute">Escribe el límite de cada categoría.</p><div id="limites"></div></div></section>
+<section id="metas" hidden><div class="card"><h2>Nueva meta</h2>
+ <form id="fMeta"><input name="name" placeholder="Meta (ej. fondo de emergencia)" required maxlength="50"><input name="target" type="number" min="1" placeholder="Objetivo" required><input name="date" type="date" aria-label="Fecha límite" required><button class="prim">Crear meta</button></form></div>
+ <ul id="listaMetas" class="lista"></ul></section>
+<section id="respaldo" hidden><div class="card"><h2>Tus datos</h2><p class="mute">Se guardan solo en este dispositivo. Descarga una copia con frecuencia.</p>
+ <div class="fila"><button id="json" class="prim">Descargar copia (JSON)</button><button id="csv">Exportar a Excel (CSV)</button></div>
+ <label class="mute">Restaurar copia <input type="file" id="importar" accept=".json"></label></div></section>
 </main>
+<nav><button data-v="resumen" class="on"><span>◔</span>Resumen</button><button data-v="movimientos"><span>⇅</span>Movimientos</button><button data-v="presupuesto"><span>▤</span>Presupuesto</button><button data-v="metas"><span>◎</span>Metas</button><button data-v="respaldo"><span>⇩</span>Respaldo</button></nav>
 <script src="js/finance.js"></script><script src="js/app.js"></script>
 </body></html>

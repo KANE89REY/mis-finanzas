@@ -19,22 +19,31 @@ function guardar() {
   pintar();
 }
 
+const mesLabel = m => new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString('es', { month: 'short' });
+const desplazar = (mes, n) => { const d = new Date(+mes.slice(0, 4), +mes.slice(5) - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+
 function pintar() {
   const mes = $('#mes').value, movs = delMes(db.movs, mes), r = resumen(movs), q = $('#buscar').value.toLowerCase();
+  const pct = v => r.ingresos ? v / r.ingresos * 100 : 0;
   $('#moneda').value = db.moneda;
   $('#balance').textContent = money(r.balance);
-  const pct = v => r.ingresos ? v / r.ingresos * 100 : 0;
-  $('#regla').innerHTML = [r.necesidad, r.deseo].map(v => `<i style="width:${pct(v)}%"></i>`).join('');
-  $('#detalle').textContent = `Ingresos ${money(r.ingresos)}. Gastos ${money(r.gastos)} (necesidades ${pct(r.necesidad).toFixed(0)} %, gustos ${pct(r.deseo).toFixed(0)} %). Ahorro apartado ${money(r.ahorro)}.`;
+  $('#kIng').textContent = money(r.ingresos); $('#kGas').textContent = money(r.gastos); $('#kAho').textContent = money(r.ahorro);
+  $('#regla').innerHTML = [['necesidad', 'c1'], ['deseo', 'c2'], ['ahorro', 'c3']].map(([k, c]) => `<i class="${c}" style="width:${Math.min(100, pct(r[k]))}%"></i>`).join('');
+  $('#leyenda').innerHTML = [['necesidad', 'c1', 'Necesidades'], ['deseo', 'c2', 'Gustos'], ['ahorro', 'c3', 'Ahorro']].map(([k, c, n]) => `<span><i class="${c}"></i>${n} ${pct(r[k]).toFixed(0)} %</span>`).join('');
   $('#consejos').innerHTML = consejos(r).map(c => `<li>${c}</li>`).join('');
+  const cats = Object.entries(r.porCategoria).sort((a, b) => b[1] - a[1]).slice(0, 6), top = cats.length ? cats[0][1] : 1;
+  $('#cats').innerHTML = cats.map(([c, v]) => `<li><span>${esc(c)}</span><b>${money(v)}</b><span class="barra"><i style="width:${v / top * 100}%"></i></span></li>`).join('') || '<li class="vacio">Aún no hay gastos este mes.</li>';
+  const ms = [-5, -4, -3, -2, -1, 0].map(n => desplazar(mes, n)).map(m => ({ m, ...resumen(delMes(db.movs, m)) }));
+  const mx = Math.max(1, ...ms.map(x => Math.max(x.ingresos, x.gastos)));
+  $('#meses').innerHTML = ms.map(x => `<div class="col"><div class="par"><i class="in" style="height:${x.ingresos / mx * 100}%"></i><i class="out" style="height:${x.gastos / mx * 100}%"></i></div><small>${mesLabel(x.m)}</small></div>`).join('');
   $('#lista').innerHTML = movs.filter(t => `${t.category} ${t.note}`.toLowerCase().includes(q))
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map(t => `<li><b class="${t.type}">${t.type === 'ingreso' ? '+' : '−'}${money(t.amount)}</b> ${esc(t.category)}<br><small>${t.date} ${esc(t.note)}${t.recurring ? ' (mensual)' : ''}</small><br><button data-edit="${esc(t.id)}">Editar</button><button data-del="${esc(t.id)}">Eliminar</button></li>`).join('') || '<li>Sin movimientos. Agrega el primero arriba.</li>';
+    .map(t => `<li class="mov"><span class="dot ${t.type}"></span><div><b>${esc(t.category)}</b><small>${t.date.slice(8)}/${t.date.slice(5, 7)} ${esc(t.note)}${t.recurring ? ' · mensual' : ''}</small></div><strong class="${t.type}">${t.type === 'ingreso' ? '+' : '−'}${money(t.amount)}</strong><div class="acc"><button data-edit="${esc(t.id)}">Editar</button><button data-del="${esc(t.id)}">Eliminar</button></div></li>`).join('') || '<li class="vacio">Sin movimientos este mes. Agrega el primero.</li>';
   $('#limites').innerHTML = gastos().map(c => {
     const g = r.porCategoria[c] || 0, l = db.limites[c] || 0;
-    return `<label>${c}: ${money(g)} <input type="number" min="0" data-lim="${c}" value="${l || ''}" placeholder="Límite"><span class="barra ${l && g > l ? 'mal' : ''}"><i style="width:${l ? Math.min(100, g / l * 100) : 0}%"></i></span></label>`;
+    return `<label>${c}: <b>${money(g)}</b>${l ? ` de ${money(l)}` : ''}<input type="number" min="0" data-lim="${c}" value="${l || ''}" placeholder="Límite mensual"><span class="barra ${l && g > l ? 'mal' : ''}"><i style="width:${l ? Math.min(100, g / l * 100) : 0}%"></i></span></label>`;
   }).join('');
-  $('#listaMetas').innerHTML = db.metas.map((m, i) => `<li><b>${esc(m.name)}</b>: ${money(m.saved)} de ${money(m.target)}<span class="barra"><i style="width:${Math.min(100, m.saved / m.target * 100)}%"></i></span><small>Aparta ${money(cuotaMeta(m, hoy))} al mes hasta ${esc(m.date)}</small><br><button data-abonar="${i}">Abonar</button><button data-borrar="${i}">Eliminar</button></li>`).join('');
+  $('#listaMetas').innerHTML = db.metas.map((m, i) => `<li class="meta"><b>${esc(m.name)}</b><span>${money(m.saved)} de ${money(m.target)}</span><span class="barra"><i style="width:${Math.min(100, m.saved / m.target * 100)}%"></i></span><small>Aparta ${money(cuotaMeta(m, hoy))} al mes hasta ${esc(m.date)}</small><div><button data-abonar="${i}">Abonar</button><button data-borrar="${i}">Eliminar</button></div></li>`).join('') || '<li class="vacio">Aún no tienes metas.</li>';
 }
 
 function descargar(nombre, texto, tipo) {
@@ -98,4 +107,10 @@ $('#importar').onchange = async e => {
   e.target.value = '';
 };
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+document.addEventListener('click', e => {
+  const d = e.target.dataset;
+  if (d.mes) { $('#mes').value = desplazar($('#mes').value, +d.mes); pintar(); }
+  if (d.edit) $('#nuevo').open = true;
+  if (d.v) window.scrollTo(0, 0);
+});
 opciones(); pintar();
