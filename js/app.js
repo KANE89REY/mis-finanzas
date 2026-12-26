@@ -38,7 +38,7 @@ function pintar() {
   $('#meses').innerHTML = ms.map(x => `<div class="col"><div class="par"><i class="in" style="height:${x.ingresos / mx * 100}%"></i><i class="out" style="height:${x.gastos / mx * 100}%"></i></div><small>${mesLabel(x.m)}</small></div>`).join('');
   $('#lista').innerHTML = movs.filter(t => `${t.category} ${t.note}`.toLowerCase().includes(q))
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map(t => `<li class="mov"><span class="dot ${t.type}"></span><div><b>${esc(t.category)}</b><small>${t.date.slice(8)}/${t.date.slice(5, 7)} ${esc(t.note)}${t.recurring ? ' · mensual' : ''}</small></div><strong class="${t.type}">${t.type === 'ingreso' ? '+' : '−'}${money(t.amount)}</strong><div class="acc"><button data-edit="${esc(t.id)}">Editar</button><button data-del="${esc(t.id)}">Eliminar</button></div></li>`).join('') || '<li class="vacio">Sin movimientos este mes. Agrega el primero.</li>';
+    .map(t => `<li class="mov"><span class="dot ${t.type}">${t.type === 'ingreso' ? '↓' : '↑'}</span><div><b>${esc(t.category)}</b><small>${t.date.slice(8)}/${t.date.slice(5, 7)} ${esc(t.note)}${t.recurring ? ' · mensual' : ''}</small></div><strong class="${t.type}">${t.type === 'ingreso' ? '+' : '−'}${money(t.amount)}</strong><div class="acc"><button data-edit="${esc(t.id)}">Editar</button><button data-del="${esc(t.id)}">Eliminar</button></div></li>`).join('') || '<li class="vacio">Sin movimientos este mes. Agrega el primero.</li>';
   const grupos = [['necesidad', 'Necesidades'], ['deseo', 'Gustos'], ['ahorro', 'Ahorro e inversión']];
   $('#limites').innerHTML = grupos.map(([k, n]) => `<h3>${n}</h3>` + CATEGORIAS[k].map(c => {
     const g = r.porCategoria[c] || 0, l = db.limites[c] || 0, pasa = l && g > l;
@@ -183,7 +183,7 @@ function renderExtra() {
   $('#listaTrans').innerHTML = [...db.transf].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(x => `<li class="meta"><b>${esc(nom(x.from))} → ${esc(nom(x.to))}</b><span>${money(x.amount)}</span><small>${x.date}</small><div><button data-transborrar="${esc(x.id)}">Eliminar</button></div></li>`).join('');
   const mes = $('#mes').value, movs = delMes(db.movs, mes), r = resumen(movs), p = pulso(r, movs, hoyISO, mes), el = $('#pulso');
   el.hidden = !p || !r.ingresos;
-  if (!el.hidden) el.innerHTML = `<small>PULSO DIARIO</small>` + (r.balance > 0
+  if (!el.hidden) el.innerHTML = `<small>Pulso diario</small>` + (r.balance > 0
     ? `<b>Puedes gastar ${money(p.porDia)} al día</b><span class="mute">Durante los ${p.dias} días que quedan del mes. Hoy llevas ${money(p.gastoHoy)}.</span>`
     : `<b>Este mes ya no te queda disponible</b><span class="mute">Hoy llevas ${money(p.gastoHoy)}.</span>`);
 }
