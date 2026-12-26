@@ -73,9 +73,9 @@ $('#fMeta').onsubmit = e => {
   e.target.reset(); guardar();
 };
 document.onclick = e => {
-  const d = e.target.dataset;
+  const btn = e.target.closest('[data-v]') || e.target, d = btn.dataset;
   if (d.v) document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== d.v),
-    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b === e.target));
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b === btn));
   if (d.edit) {
     const t = db.movs.find(x => x.id === d.edit);
     fm.type.value = t.type; opciones();
@@ -117,7 +117,7 @@ document.addEventListener('click', e => {
   const d = e.target.dataset;
   if (d.mes) { $('#mes').value = desplazar($('#mes').value, +d.mes); pintar(); }
   if (d.edit) $('#nuevo').open = true;
-  if (d.v) window.scrollTo(0, 0);
+  if (e.target.closest('[data-v]')) window.scrollTo(0, 0);
 });
 document.addEventListener('input', e => {
   const el = e.target;

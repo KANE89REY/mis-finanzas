@@ -52,3 +52,4 @@ nav button{font-size:.66rem}
 form>*{min-width:0}form input,form select{width:100%}
 .pulso{border-left:5px solid var(--gold)}.pulso small{color:var(--mute);font-weight:700;letter-spacing:.06em}.pulso b{display:block;font-size:1.2rem}
 .atajos{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}.atajos button{white-space:nowrap;border-radius:99px;padding:8px 14px}
+nav button *{pointer-events:none}
