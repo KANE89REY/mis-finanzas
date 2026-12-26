@@ -37,3 +37,17 @@ test('plan de deuda', () => {
   assert.deepStrictEqual(planDeuda({ saldo: 1000000, tasa: 0, cuota: 100000 }), { meses: 10, intereses: 0 });
   assert.strictEqual(planDeuda({ saldo: 1000000, tasa: 30, cuota: 1000 }), null);
 });
+
+test('transferencias mueven saldo entre cuentas', () => {
+  const { saldoCuenta } = require('../js/finance.js');
+  const tr = [{ from: 'a', to: 'b', amount: 300, date: '2026-12-10' }, { from: 'a', to: 'b', amount: 999, date: '2027-01-01' }];
+  assert.strictEqual(saldoCuenta({ id: 'a', saldo: 1000 }, [], '2026-12-17', tr), 700);
+  assert.strictEqual(saldoCuenta({ id: 'b', saldo: 0 }, [], '2026-12-17', tr), 300);
+});
+test('pulso diario reparte lo disponible entre los días restantes', () => {
+  const { pulso, diasRestantes } = require('../js/finance.js');
+  assert.strictEqual(diasRestantes('2026-12-17'), 15);
+  const p = pulso({ balance: 1500 }, [{ type: 'gasto', date: '2026-12-17', category: 'Ocio', amount: 50 }], '2026-12-17', '2026-12');
+  assert.deepStrictEqual([p.porDia, p.gastoHoy], [100, 50]);
+  assert.strictEqual(pulso({ balance: 1 }, [], '2026-12-17', '2026-11'), null);
+});

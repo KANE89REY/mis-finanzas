@@ -64,7 +64,8 @@ function ocurrencias(t, hoy) {
   const fin = t.end && t.end < m ? t.end : m;
   return ini > fin ? 0 : (+fin.slice(0, 4) - +ini.slice(0, 4)) * 12 + +fin.slice(5) - +ini.slice(5) + 1;
 }
-const saldoCuenta = (c, movs, hoy) => movs.filter(t => t.acct === c.id)
+const saldoCuenta = (c, movs, hoy, transf = []) => transf.filter(x => x.date <= hoy)
+  .reduce((s, x) => s + (x.to === c.id ? x.amount : 0) - (x.from === c.id ? x.amount : 0), 0) + movs.filter(t => t.acct === c.id)
   .reduce((s, t) => s + (t.type === 'ingreso' ? 1 : -1) * t.amount * ocurrencias(t, hoy), c.saldo);
 
 // Deudas: tasa anual efectiva (%) -> meses para terminar e intereses aproximados
@@ -79,4 +80,12 @@ function planDeuda(d) {
   return { meses: n, intereses: Math.max(0, n * d.cuota - d.saldo) };
 }
 
-if (typeof module !== 'undefined') module.exports = { ocurrencias, saldoCuenta, planDeuda, fmtNum, numVal, mostrar, CATEGORIAS, delMes, resumen, consejos, cuotaMeta };
+// Pulso diario: lo disponible del mes repartido entre los días que quedan
+const diasRestantes = hoy => { const [y, m, d] = hoy.split('-').map(Number); return new Date(y, m, 0).getDate() - d + 1; };
+function pulso(r, movs, hoy, mes) {
+  if (hoy.slice(0, 7) !== mes) return null;
+  const gastoHoy = movs.filter(t => t.type === 'gasto' && t.date === hoy && !CATEGORIAS.ahorro.includes(t.category)).reduce((s, t) => s + t.amount, 0);
+  return { porDia: Math.max(0, r.balance) / diasRestantes(hoy), dias: diasRestantes(hoy), gastoHoy };
+}
+
+if (typeof module !== 'undefined') module.exports = { pulso, diasRestantes, ocurrencias, saldoCuenta, planDeuda, fmtNum, numVal, mostrar, CATEGORIAS, delMes, resumen, consejos, cuotaMeta };

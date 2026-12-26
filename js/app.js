@@ -1,7 +1,7 @@
 const KEY = 'misfinanzas.v1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const vacio = { movs: [], metas: [], limites: {}, cuentas: [], deudas: [], moneda: 'COP' };
+const vacio = { movs: [], metas: [], limites: {}, cuentas: [], deudas: [], transf: [], moneda: 'COP' };
 let db = { ...vacio };
 try { db = { ...vacio, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { alert('No se pudieron leer los datos guardados.'); }
 
@@ -46,6 +46,7 @@ function pintar() {
   }).join('')).join('');
   $('#listaMetas').innerHTML = db.metas.map((m, i) => `<li class="meta"><b>${esc(m.name)}</b><span>${money(m.saved)} de ${money(m.target)}</span><span class="barra"><i style="width:${Math.min(100, m.saved / m.target * 100)}%"></i></span><small>Aparta ${money(cuotaMeta(m, hoy))} al mes hasta ${esc(m.date)}</small><div><button data-abonar="${i}">Abonar</button><button data-borrar="${i}">Eliminar</button></div></li>`).join('') || '<li class="vacio">Aún no tienes metas.</li>';
   renderCD();
+  renderExtra();
 }
 
 function descargar(nombre, texto, tipo) {
@@ -131,7 +132,7 @@ function renderCD() {
   const v = fm.acct.value;
   fm.acct.innerHTML = '<option value="">Sin cuenta</option>' + db.cuentas.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
   fm.acct.value = v;
-  const sc = c => saldoCuenta(c, db.movs, hoyISO);
+  const sc = c => saldoCuenta(c, db.movs, hoyISO, db.transf);
   $('#totalCuentas').textContent = money(db.cuentas.reduce((t, c) => t + sc(c), 0));
   $('#listaCuentas').innerHTML = db.cuentas.map((c, i) => `<li class="meta"><b>${esc(c.name)}</b><span>${money(sc(c))}</span><div><button data-ctaborrar="${i}">Eliminar</button></div></li>`).join('') || '<li class="vacio">Agrega tu primera cuenta.</li>';
   const ds = db.deudas, cara = ds.filter(d => d.saldo > 0).sort((a, b) => b.tasa - a.tasa)[0];
@@ -140,7 +141,8 @@ function renderCD() {
 }
 document.addEventListener('click', e => {
   const d = e.target.dataset;
-  if (d.ctaborrar && confirm('¿Eliminar esta cuenta? Sus movimientos se conservan sin cuenta.')) { const c = db.cuentas.splice(d.ctaborrar, 1)[0]; db.movs.forEach(t => { if (t.acct === c.id) t.acct = ''; }); guardar(); }
+  if (d.ctaborrar && confirm('¿Eliminar esta cuenta? Sus movimientos se conservan sin cuenta.')) { const c = db.cuentas.splice(d.ctaborrar, 1)[0]; db.movs.forEach(t => { if (t.acct === c.id) t.acct = ''; });
+    db.transf = db.transf.filter(x => x.from !== c.id && x.to !== c.id); guardar(); }
   if (d.deudaborrar && confirm('¿Eliminar esta deuda?')) { db.deudas.splice(d.deudaborrar, 1); guardar(); }
   if (d.pagar) { const x = db.deudas[d.pagar]; x.saldo = Math.max(0, x.saldo * (1 + tasaMensual(x)) - x.cuota); guardar(); }
 });
@@ -171,5 +173,34 @@ $('#pinSet').onclick = async () => {
 };
 $('#pinQuit').onclick = () => { if (confirm('¿Quitar el PIN?')) { localStorage.removeItem(PK); pinUI(); } };
 document.addEventListener('visibilitychange', () => { if (document.hidden) bloquear(); });
+function renderExtra() {
+  const ft = $('#fTrans').elements, opts = db.cuentas.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  for (const k of ['from', 'to']) { const v = ft[k].value; ft[k].innerHTML = opts; ft[k].value = v; }
+  if (!ft.from.value) ft.from.selectedIndex = 0;
+  if (!ft.to.value || ft.to.value === ft.from.value) ft.to.selectedIndex = db.cuentas.length > 1 && ft.from.selectedIndex === 0 ? 1 : 0;
+  $('#transNota').textContent = db.cuentas.length < 2 ? 'Crea al menos dos cuentas para mover dinero entre ellas.' : 'Mueve dinero entre tus cuentas sin que cuente como gasto.';
+  const nom = id => (db.cuentas.find(c => c.id === id) || {}).name || '—';
+  $('#listaTrans').innerHTML = [...db.transf].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(x => `<li class="meta"><b>${esc(nom(x.from))} → ${esc(nom(x.to))}</b><span>${money(x.amount)}</span><small>${x.date}</small><div><button data-transborrar="${esc(x.id)}">Eliminar</button></div></li>`).join('');
+  const mes = $('#mes').value, movs = delMes(db.movs, mes), r = resumen(movs), p = pulso(r, movs, hoyISO, mes), el = $('#pulso');
+  el.hidden = !p || !r.ingresos;
+  if (!el.hidden) el.innerHTML = `<small>PULSO DIARIO</small>` + (r.balance > 0
+    ? `<b>Puedes gastar ${money(p.porDia)} al día</b><span class="mute">Durante los ${p.dias} días que quedan del mes. Hoy llevas ${money(p.gastoHoy)}.</span>`
+    : `<b>Este mes ya no te queda disponible</b><span class="mute">Hoy llevas ${money(p.gastoHoy)}.</span>`);
+}
+const ATAJOS = [['🚕', 'Taxi', 'Transporte'], ['☕', 'Café', 'Restaurantes'], ['🛒', 'Mercado', 'Mercado'], ['🍽️', 'Restaurante', 'Restaurantes'], ['🎬', 'Cine', 'Ocio'], ['🚌', 'Bus', 'Transporte']];
+$('#atajos').innerHTML = ATAJOS.map(([i, n], k) => `<button type="button" data-atajo="${k}">${i} ${n}</button>`).join('');
+$('#fTrans').elements.date.value = hoyISO;
+document.addEventListener('click', e => {
+  const d = e.target.dataset;
+  if (d.atajo) { const [, n, c] = ATAJOS[d.atajo]; $('#nuevo').open = true; fm.id.value = ''; fm.type.value = 'gasto'; opciones(); fm.category.value = c; fm.note.value = n; fm.amount.focus(); }
+  if (d.transborrar && confirm('¿Eliminar esta transferencia?')) { db.transf = db.transf.filter(x => x.id !== d.transborrar); guardar(); }
+});
+$('#fTrans').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target.elements, t = { id: String(Date.now()), from: f.from.value, to: f.to.value, amount: numVal(f.amount.value), date: f.date.value };
+  if (!t.from || !t.to || t.from === t.to) return alert('Elige dos cuentas distintas.');
+  if (!(t.amount > 0)) return alert('Escribe un valor mayor que cero.');
+  db.transf.push(t); e.target.reset(); f.date.value = hoyISO; guardar();
+};
 pinUI(); bloquear();
 opciones(); pintar();
